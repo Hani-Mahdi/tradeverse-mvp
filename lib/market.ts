@@ -118,6 +118,7 @@ async function yahooGet(url: string): Promise<Response> {
   return fetch(url, {
     headers: YAHOO_HEADERS,
     cache: "no-store",
+    signal: AbortSignal.timeout(8000),
   });
 }
 
@@ -239,7 +240,7 @@ export async function fetchNews(symbol = "^GSPC", category = "general"): Promise
   const resolved = resolveSymbol(symbol) || "^GSPC";
   const res = await fetch(
     `https://feeds.finance.yahoo.com/rss/2.0/headline?s=${encodeURIComponent(resolved)}&region=US&lang=en-US`,
-    { headers: YAHOO_HEADERS, cache: "no-store" }
+    { headers: YAHOO_HEADERS, cache: "no-store", signal: AbortSignal.timeout(8000) }
   );
   if (!res.ok) return [];
   const xml = await res.text();
@@ -269,7 +270,7 @@ export async function fetchNews(symbol = "^GSPC", category = "general"): Promise
 export async function fetchCryptoMarkets(limit = 12): Promise<CryptoMarket[]> {
   const res = await fetch(
     `https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=${limit}&page=1&sparkline=false&price_change_percentage=24h`,
-    { cache: "no-store" }
+    { cache: "no-store", signal: AbortSignal.timeout(8000) }
   );
   if (!res.ok) return [];
   const json = await res.json();
@@ -308,12 +309,18 @@ export async function fetchTrendingSymbols(): Promise<string[]> {
 }
 
 export async function fetchFxRates(): Promise<Record<string, number>> {
-  const res = await fetch("https://api.frankfurter.dev/v1/latest?base=USD", { cache: "no-store" });
+  const res = await fetch("https://api.frankfurter.dev/v1/latest?base=USD", {
+    cache: "no-store",
+    signal: AbortSignal.timeout(8000),
+  });
   if (res.ok) {
     const json = await res.json();
     return { USD: 1, ...(json.rates || {}) };
   }
-  const fallback = await fetch("https://open.er-api.com/v6/latest/USD", { cache: "no-store" });
+  const fallback = await fetch("https://open.er-api.com/v6/latest/USD", {
+    cache: "no-store",
+    signal: AbortSignal.timeout(8000),
+  });
   if (!fallback.ok) return { USD: 1 };
   const json = await fallback.json();
   return json.rates || { USD: 1 };
